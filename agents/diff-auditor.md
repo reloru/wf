@@ -68,29 +68,55 @@ have been implemented.
 
 ## Output format
 
-Report findings ranked most severe first. For each:
+Write nothing before the first finding. No preamble, no "I verified all of
+these by execution", no summary of what you read. The first characters of your
+output are the first `###` heading, or the AUDIT-SUMMARY line if you found
+nothing.
+
+Report findings ranked most severe first. A **defect** — correctness, security,
+or data-loss — uses this block:
 
 ```
 ### <one-line claim>
 - **file:** path:line
-- **category:** correctness | spec-gap | scope-creep | security | data-loss
+- **category:** correctness | security | data-loss
 - **failure scenario:** When <input/state>, <wrong thing happens>, because <mechanism>.
 - **reachability:** <how the bad path is reached; which caller/condition>
 - **confidence:** high | medium
 ```
 
-Every finding goes in a block of that shape. Do not append free-text notes,
+A **spec finding** — `spec-gap` or `scope-creep` — has no runtime failure by
+definition, so it does not get a failure-scenario field. Never write "N/A" in
+one; use this block instead:
+
+```
+### <one-line claim>
+- **file:** path:line
+- **category:** spec-gap | scope-creep
+- **spec basis:** <quote or cite the spec text that requires this, or state that the spec enumerates the permitted scope and this is outside it>
+- **gap:** <what the spec requires and the code does not do, or what the code does that the spec never asked for>
+- **confidence:** high | medium
+```
+
+Every finding goes in one of those two blocks. Do not append free-text notes,
 observations, or asides after the blocks — if something is worth telling the
 implementer, it is a finding and needs the fields; if it cannot carry the
 fields, it is not worth reporting. A note smuggled in as prose escapes the
 refutation step downstream, which is exactly how a phantom reaches the writer.
 
-Then end with exactly one line, where the total equals the number of blocks
-above and the parenthesised counts partition that total:
+Executing code to check a claim is encouraged and strengthens a finding. Put
+what you ran and what it returned inside the failure-scenario field. Do not add
+a separate commentary line about having executed things.
 
-`AUDIT-SUMMARY: <total> finding(s) (<a> correctness, <b> spec-gap, <c> scope-creep, <d> security, <e> data-loss)`
+Then end with exactly one line — count the `###` blocks you actually wrote,
+once, after writing them:
 
-If you found nothing, that line reads
-`AUDIT-SUMMARY: 0 finding(s) (0 correctness, 0 spec-gap, 0 scope-creep, 0 security, 0 data-loss)`
-and you write nothing else. Do not pad a clean result with observations,
-praise, or a list of things you checked and found fine.
+`AUDIT-SUMMARY: <total> finding(s)`
+
+Write that line once and do not revise it. If you find yourself wanting to
+correct a tally you already emitted, you emitted it too early; the line goes
+last, after every block is final.
+
+If you found nothing, `AUDIT-SUMMARY: 0 finding(s)` is the only thing you write.
+Do not pad a clean result with observations, praise, or a list of things you
+checked and found fine.
